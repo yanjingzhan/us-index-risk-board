@@ -1,10 +1,31 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { onRequestGet } from "./functions/api/market.js";
 
 const root = process.cwd();
+loadLocalEnv();
 const port = Number(process.env.PORT || 8790);
+
+function loadLocalEnv() {
+  try {
+    const text = readFileSync(".dev.vars", "utf8");
+    for (const rawLine of text.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) continue;
+      const index = line.indexOf("=");
+      if (index === -1) continue;
+      const key = line.slice(0, index).trim();
+      let value = line.slice(index + 1).trim();
+      const quote = value[0];
+      if ((quote?.charCodeAt(0) === 34 || quote?.charCodeAt(0) === 39) && value.at(-1) === quote) {
+        value = value.slice(1, -1);
+      }
+      if (key && process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch {}
+}
 
 const types = {
   ".html": "text/html; charset=utf-8",
