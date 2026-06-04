@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>US Index Risk Board</title>
+    <meta
+      name="description"
+      content="美股指数估值、情绪、市场广度和宏观压力监控面板"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+SC:wght@400;500;600;700&family=Libre+Baskerville:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="market-grid" aria-hidden="true">
+          <span style="--x: 8%; --y: 18%; --w: 180px"></span>
+          <span style="--x: 33%; --y: 10%; --w: 120px"></span>
+          <span style="--x: 61%; --y: 24%; --w: 210px"></span>
+          <span style="--x: 74%; --y: 8%; --w: 150px"></span>
+          <span style="--x: 13%; --y: 69%; --w: 140px"></span>
+          <span style="--x: 48%; --y: 73%; --w: 250px"></span>
+          <span style="--x: 82%; --y: 66%; --w: 170px"></span>
+        </div>
+
+        <nav class="topbar" aria-label="顶部导航">
+          <div>
+            <p class="eyebrow">US INDEX RISK BOARD</p>
+            <h1>美股指数温度计</h1>
+          </div>
+          <div class="status-pill" id="market-status">读取中</div>
+        </nav>
+
+        <div class="hero-layout">
+          <div class="risk-dial" aria-label="综合风险温度">
+            <div class="dial-face">
+              <div class="dial-glow"></div>
+              <div class="dial-score" id="risk-score">--</div>
+              <div class="dial-label">综合风险</div>
+              <div class="dial-needle" id="risk-needle"></div>
+            </div>
+            <div class="dial-scale">
+              <span><i class="scale-swatch cool"></i>冷静</span>
+              <span><i class="scale-swatch watch"></i>观察</span>
+              <span><i class="scale-swatch hot"></i>预警</span>
+            </div>
+          </div>
+
+          <div class="headline-panel">
+            <div class="headline-row">
+              <div>
+                <p class="muted">核心判断</p>
+                <h2 id="market-thesis">估值和情绪正在升温</h2>
+              </div>
+              <time id="as-of">--</time>
+            </div>
+            <div class="alert-line" id="alert-line"></div>
+            <div class="quick-metrics">
+              <article>
+                <span>纳指100 PE分位</span>
+                <strong id="ndx-percentile">--</strong>
+              </article>
+              <article>
+                <span>标普500 PE分位</span>
+                <strong id="spx-percentile">--</strong>
+              </article>
+              <article>
+                <span>恐慌贪婪</span>
+                <strong id="fear-greed">--</strong>
+              </article>
+            </div>
+            <div class="source-strip" id="source-strip"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="board-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">VALUATION</p>
+            <h2>指数估值雷达</h2>
+          </div>
+          <p class="section-note">PE 分位超过 80% 进入预警，超过 90% 进入高压。</p>
+        </div>
+        <div class="index-grid" id="index-grid"></div>
+      </section>
+
+      <section class="split-section">
+        <div class="sentiment-panel">
+          <div class="section-head compact">
+            <div>
+              <p class="eyebrow">SENTIMENT</p>
+              <h2>恐慌贪婪指数</h2>
+            </div>
+            <span class="data-tag">演示数据</span>
+          </div>
+          <div class="fear-meter">
+            <div class="fear-track">
+              <span></span>
+              <span></span>
+              <span></span>
+              <i id="fear-marker"></i>
+            </div>
+            <div class="fear-value">
+              <strong id="fear-value">--</strong>
+              <span id="fear-label">--</span>
+            </div>
+          </div>
+          <div class="sentiment-list" id="sentiment-list"></div>
+        </div>
+
+        <div class="watch-panel">
+          <div class="section-head compact">
+            <div>
+              <p class="eyebrow">WATCHLIST</p>
+              <h2>还建议盯这些</h2>
+            </div>
+          </div>
+          <div class="watch-list" id="watch-list"></div>
+        </div>
+      </section>
+
+      <section class="board-section dense">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">MARKET CORE</p>
+            <h2>市场内核信号</h2>
+          </div>
+          <p class="section-note">估值只是温度，广度、利率和信用决定火势。</p>
+        </div>
+        <div class="signal-grid" id="signal-grid"></div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
