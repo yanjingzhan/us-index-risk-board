@@ -105,8 +105,8 @@ function renderIndices(boardData) {
             <i style="--value: ${Number.isFinite(item.percentile) ? item.percentile : 0}%"></i>
           </div>
           <div class="metric-row">
-            <span class="metric-sub">${Number.isFinite(item.pe) ? "PE 历史分位" : "PE/分位"}</span>
-            <strong>${formatPercentile(item.percentile)}</strong>
+            <span class="metric-sub">${formatValuationLabel(item)}</span>
+            <strong>${formatValuationValue(item)}</strong>
           </div>
         </article>
       `;
@@ -172,6 +172,18 @@ function renderSignals(boardData) {
 function formatCompactNumber(value) {
   if (!Number.isFinite(value)) return "--";
   return value >= 10 ? Math.round(value).toString() : value.toFixed(2);
+}
+
+function formatValuationLabel(item) {
+  if (Number.isFinite(item.percentile)) return "PE 历史分位";
+  if (Number.isFinite(item.pe)) return item.valuationLabel || "FMP样本PE";
+  return "PE/分位";
+}
+
+function formatValuationValue(item) {
+  if (Number.isFinite(item.percentile)) return formatPercentile(item.percentile);
+  if (Number.isFinite(item.pe)) return "分位待接";
+  return "待接";
 }
 
 function formatPercentile(value) {

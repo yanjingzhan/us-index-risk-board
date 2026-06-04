@@ -54,8 +54,9 @@ node local-preview.mjs
 - Stooq quote CSV：指数点位与 VIX
 - FRED CSV：10年美债收益率、高收益债利差
 - CNN Fear & Greed：尝试接入，若被源站拦截则显示待接入
+- FMP 样本 PE：使用 SPX/NDX Top holdings 个股 PE 估算样本 PE，非官方指数 PE
 
-估值 PE / 历史分位需要可靠估值源。可在 Cloudflare Pages 环境变量中配置：
+官方估值 PE / 历史分位需要可靠估值源。当前 FMP 免费 key 只能做样本 PE，不能替代官方指数 PE。可在 Cloudflare Pages 环境变量中配置：
 
 - `VALUATION_API_URL`：返回估值 JSON 的接口
 - `VALUATION_API_TOKEN`：可选 Bearer token

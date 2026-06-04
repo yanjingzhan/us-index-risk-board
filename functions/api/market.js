@@ -9,8 +9,39 @@ const FRED_SERIES = [
   { id: "BAMLH0A0HYM2", label: "高收益债利差", suffix: "%" },
 ];
 
+const SAMPLE_VALUATION_BASKETS = {
+  SPX: {
+    label: "标普500 Top holdings 样本",
+    holdings: [
+      ["NVDA", 7.2],
+      ["MSFT", 6.8],
+      ["AAPL", 6.4],
+      ["AMZN", 4.1],
+      ["META", 3.0],
+      ["AVGO", 2.4],
+      ["GOOGL", 2.1],
+      ["JPM", 1.5],
+    ],
+  },
+  NDX: {
+    label: "纳指100 Top holdings 样本",
+    holdings: [
+      ["NVDA", 10.2],
+      ["MSFT", 8.3],
+      ["AAPL", 7.8],
+      ["AMZN", 5.9],
+      ["AVGO", 5.4],
+      ["META", 4.1],
+      ["GOOGL", 3.9],
+      ["COST", 2.6],
+      ["NFLX", 2.4],
+    ],
+  },
+};
+
+
 const DEFAULT_WATCH = [
-  ["指数 PE / 历史分位", "需要可靠估值源。建议接入付费行情 API、Nasdaq Data Link，或自建定时数据表。", "待接"],
+  ["指数 PE / 历史分位", "当前用 FMP 个股样本 PE 过渡；官方指数 PE 和历史分位仍建议接入付费源或自建快照。", "样本"],
   ["市场广度", "需要成分股行情计算 50日/200日均线上方占比。", "待接"],
   ["盈利收益率差", "PE 接入后可自动计算：1 / PE - 10年美债收益率。", "待接"],
   ["财报修正", "需要 EPS forward estimate 或分析师预期修正数据。", "待接"],
@@ -41,13 +72,15 @@ export async function onRequestGet(context) {
 }
 
 async function buildMarketPayload(env) {
-  const [quotes, fred, treasury10Y, fearGreed, valuation] = await Promise.all([
+  const [quotes, fred, treasury10Y, fearGreed, customValuation, sampleValuation] = await Promise.all([
     fetchIndexQuotes(),
     fetchFredSeries(),
     fetchTreasury10Y(),
     fetchFearGreed(),
     fetchValuation(env),
+    fetchSampleValuation(env),
   ]);
+  const valuation = mergeValuations(sampleValuation, customValuation);
 
   const indexCards = INDEX_QUOTES.map((item) => {
     const quote = quotes.find((quoteItem) => quoteItem.code === item.code);
@@ -67,14 +100,15 @@ async function buildMarketPayload(env) {
   const vixQuote = await fetchStooqQuote("^vix", "VIX", "VIX");
   const credit = fred.find((item) => item.id === "BAMLH0A0HYM2");
   const riskScore = calculateRiskScore(indexCards, fearGreed, vixQuote, treasury10Y, credit);
-  const hasValuation = indexCards.some((item) => Number.isFinite(item.percentile));
+  const hasPercentile = indexCards.some((item) => Number.isFinite(item.percentile));
+  const hasSamplePe = indexCards.some((item) => Number.isFinite(item.pe));
 
   return {
     updatedAt: new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false }),
-    status: hasValuation ? "真实 API 已接入" : "真实行情已接入，PE 待接估值源",
-    sourceStatus: hasValuation ? "live" : "partial",
+    status: hasPercentile ? "真实 API 已接入" : hasSamplePe ? "真实行情与样本PE已接入" : "真实行情已接入，PE 待接估值源",
+    sourceStatus: hasPercentile ? "live" : "partial",
     riskScore,
-    thesis: hasValuation ? buildValuationThesis(indexCards) : "价格与宏观数据已接入，估值待接源",
+    thesis: hasPercentile ? buildValuationThesis(indexCards) : hasSamplePe ? "样本PE已接入，历史分位待接" : "价格与宏观数据已接入，估值待接源",
     alert: buildAlert(indexCards, fearGreed, vixQuote, treasury10Y, credit),
     indices: indexCards,
     fearGreed,
@@ -85,7 +119,8 @@ async function buildMarketPayload(env) {
       "U.S. Treasury XML",
       "FRED CSV",
       fearGreed.source,
-      hasValuation ? "自定义估值 API" : "估值源未配置",
+      ...valuation.map((item) => item.source).filter(Boolean),
+      hasPercentile ? "历史分位已接入" : "历史分位待接",
     ].filter(Boolean),
   };
 }
@@ -235,6 +270,60 @@ async function fetchValuation(env) {
     .filter((row) => row.code);
 }
 
+async function fetchSampleValuation(env) {
+  if (!env.FMP_API_KEY) return [];
+
+  const symbols = [...new Set(Object.values(SAMPLE_VALUATION_BASKETS).flatMap((basket) => basket.holdings.map(([symbol]) => symbol)))];
+  const results = await Promise.allSettled(symbols.map((symbol) => fetchFmpPe(symbol, env.FMP_API_KEY)));
+  const peBySymbol = new Map(
+    results
+      .filter((result) => result.status === "fulfilled" && result.value?.pe)
+      .map((result) => [result.value.symbol, result.value.pe]),
+  );
+
+  return Object.entries(SAMPLE_VALUATION_BASKETS)
+    .map(([code, basket]) => buildSamplePe(code, basket, peBySymbol))
+    .filter(Boolean);
+}
+
+async function fetchFmpPe(symbol, apiKey) {
+  const url = `https://financialmodelingprep.com/stable/ratios-ttm?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(apiKey)}`;
+  const text = await fetchText(url, 8000);
+  const payload = JSON.parse(text);
+  const row = Array.isArray(payload) ? payload[0] : payload;
+  const pe = numberOrNull(row?.priceToEarningsRatioTTM);
+  if (!Number.isFinite(pe) || pe <= 0) return null;
+  return { symbol, pe };
+}
+
+function buildSamplePe(code, basket, peBySymbol) {
+  const usable = basket.holdings
+    .map(([symbol, weight]) => ({ symbol, weight, pe: peBySymbol.get(symbol) }))
+    .filter((item) => Number.isFinite(item.pe) && item.pe > 0 && item.weight > 0);
+  if (!usable.length) return null;
+
+  const totalWeight = usable.reduce((sum, item) => sum + item.weight, 0);
+  const earningsYield = usable.reduce((sum, item) => sum + (item.weight / totalWeight) * (1 / item.pe), 0);
+  if (!Number.isFinite(earningsYield) || earningsYield <= 0) return null;
+
+  return {
+    code,
+    pe: 1 / earningsYield,
+    percentile: null,
+    source: `FMP样本PE ${code} ${usable.length}/${basket.holdings.length}`,
+    valuationLabel: "FMP样本PE",
+    valuationCoverage: `${usable.length}/${basket.holdings.length}`,
+    sampleSymbols: usable.map((item) => item.symbol),
+  };
+}
+
+function mergeValuations(sampleValuation, customValuation) {
+  const merged = new Map();
+  for (const item of sampleValuation) merged.set(item.code, item);
+  for (const item of customValuation) merged.set(item.code, item);
+  return [...merged.values()];
+}
+
 function buildSignals(vixQuote, dgs10, credit) {
   return [
     {
@@ -298,8 +387,10 @@ function buildValuationThesis(indices) {
 
 function buildAlert(indices, fearGreed, vixQuote, dgs10, credit) {
   const pieces = [];
-  const missingPe = indices.filter((item) => !Number.isFinite(item.percentile)).map((item) => item.code);
-  if (missingPe.length) pieces.push(`PE/历史分位尚未配置真实估值源：${missingPe.join("、")}。`);
+  const samplePe = indices.filter((item) => Number.isFinite(item.pe) && !Number.isFinite(item.percentile)).map((item) => item.code);
+  const missingPe = indices.filter((item) => !Number.isFinite(item.pe)).map((item) => item.code);
+  if (samplePe.length) pieces.push(`${samplePe.join("、")} 使用 FMP Top holdings 样本PE，非官方指数PE；历史分位仍待接。`);
+  if (missingPe.length) pieces.push(`PE 尚未配置估值源：${missingPe.join("、")}。`);
   if (Number.isFinite(fearGreed.value)) pieces.push(`恐慌贪婪指数当前为 ${formatNumber(fearGreed.value, "")}。`);
   if (Number.isFinite(vixQuote?.close)) pieces.push(`VIX 最新为 ${vixQuote.close.toFixed(2)}。`);
   if (Number.isFinite(dgs10?.value)) pieces.push(`10年美债收益率为 ${dgs10.value.toFixed(2)}%。`);
