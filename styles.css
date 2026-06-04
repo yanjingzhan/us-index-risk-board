@@ -285,6 +285,40 @@ h2 {
   background: var(--red);
 }
 
+
+.risk-legend {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin-top: 18px;
+}
+
+.risk-legend article {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: rgba(244, 240, 232, 0.04);
+}
+
+.risk-legend strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.86rem;
+}
+
+.risk-legend span,
+.trade-note {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.trade-note {
+  margin: -10px 0 16px;
+}
+
 .headline-panel {
   display: flex;
   flex-direction: column;
@@ -656,7 +690,8 @@ time {
 
   .quick-metrics,
   .index-grid,
-  .signal-grid {
+  .signal-grid,
+  .risk-legend {
     grid-template-columns: 1fr;
   }
 
