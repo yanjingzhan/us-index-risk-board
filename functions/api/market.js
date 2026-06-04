@@ -20,7 +20,7 @@ export async function onRequestGet(context) {
   const startedAt = Date.now();
   const headers = {
     "content-type": "application/json; charset=utf-8",
-    "cache-control": "public, max-age=900",
+    "cache-control": "no-store",
   };
 
   try {
@@ -300,7 +300,7 @@ function buildAlert(indices, fearGreed, vixQuote, dgs10, credit) {
   const pieces = [];
   const missingPe = indices.filter((item) => !Number.isFinite(item.percentile)).map((item) => item.code);
   if (missingPe.length) pieces.push(`PE/历史分位尚未配置真实估值源：${missingPe.join("、")}。`);
-  if (Number.isFinite(fearGreed.value)) pieces.push(`恐慌贪婪指数当前为 ${fearGreed.value}。`);
+  if (Number.isFinite(fearGreed.value)) pieces.push(`恐慌贪婪指数当前为 ${formatNumber(fearGreed.value, "")}。`);
   if (Number.isFinite(vixQuote?.close)) pieces.push(`VIX 最新为 ${vixQuote.close.toFixed(2)}。`);
   if (Number.isFinite(dgs10?.value)) pieces.push(`10年美债收益率为 ${dgs10.value.toFixed(2)}%。`);
   if (Number.isFinite(credit?.value)) pieces.push(`高收益债利差为 ${credit.value.toFixed(2)}%。`);

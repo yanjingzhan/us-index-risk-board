@@ -67,7 +67,7 @@ function renderHero(boardData) {
   const spx = boardData.indices.find((item) => item.code === "SPX");
   setText("ndx-percentile", formatPercentile(ndx?.percentile));
   setText("spx-percentile", formatPercentile(spx?.percentile));
-  setText("fear-greed", boardData.fearGreed.value ?? "--");
+  setText("fear-greed", formatCompactNumber(boardData.fearGreed.value));
 
   const angle = -116 + ((boardData.riskScore ?? 50) / 100) * 232;
   document.getElementById("risk-needle").style.setProperty("--angle", `${angle}deg`);
@@ -169,6 +169,11 @@ function renderSignals(boardData) {
     .join("");
 }
 
+function formatCompactNumber(value) {
+  if (!Number.isFinite(value)) return "--";
+  return value >= 10 ? Math.round(value).toString() : value.toFixed(2);
+}
+
 function formatPercentile(value) {
   return Number.isFinite(value) ? `${Math.round(value)}%` : "待接";
 }
@@ -204,7 +209,7 @@ function render(boardData) {
 
 async function loadMarketData() {
   try {
-    const response = await fetch("/api/market");
+    const response = await fetch("/api/market", { cache: "no-store" });
     if (!response.ok) throw new Error("market api unavailable");
     return await response.json();
   } catch {
