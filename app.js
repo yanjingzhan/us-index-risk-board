@@ -65,8 +65,8 @@ function renderHero(boardData) {
 
   const ndx = boardData.indices.find((item) => item.code === "NDX");
   const spx = boardData.indices.find((item) => item.code === "SPX");
-  setText("ndx-percentile", formatPercentile(ndx?.percentile));
-  setText("spx-percentile", formatPercentile(spx?.percentile));
+  setText("ndx-percentile", formatPeOrPercentile(ndx));
+  setText("spx-percentile", formatPeOrPercentile(spx));
   setText("fear-greed", formatCompactNumber(boardData.fearGreed.value));
 
   const angle = -116 + ((boardData.riskScore ?? 50) / 100) * 232;
@@ -178,6 +178,12 @@ function formatValuationLabel(item) {
   if (Number.isFinite(item.percentile)) return "PE 历史分位";
   if (Number.isFinite(item.pe)) return item.valuationLabel || "FMP样本PE";
   return "PE/分位";
+}
+
+function formatPeOrPercentile(item) {
+  if (Number.isFinite(item?.percentile)) return formatPercentile(item.percentile);
+  if (Number.isFinite(item?.pe)) return `${item.pe.toFixed(1)}x`;
+  return "待接";
 }
 
 function formatValuationValue(item) {
